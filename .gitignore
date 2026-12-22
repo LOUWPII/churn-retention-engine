@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.env
+
+# MLflow
+mlruns/
+mlartifacts/
+mlflow.db
+
+# Datos
+data/
+
+# Otros
+.DS_Store

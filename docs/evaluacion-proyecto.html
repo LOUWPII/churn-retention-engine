@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación — Churn & Retention Decision Engine</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+        h1 { color: #2c3e50; }
+        .pregunta { margin-bottom: 2rem; padding: 1rem; border: 1px solid #ddd; border-radius: 8px; }
+        .pregunta h3 { margin-top: 0; }
+        textarea { width: 100%; min-height: 80px; margin-top: 0.5rem; }
+        button { background: #2c3e50; color: white; border: none; padding: 0.7rem 1.2rem; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #34495e; }
+        .respuesta { display: none; margin-top: 1rem; padding: 1rem; background: #f4f4f4; border-left: 4px solid #2c3e50; }
+        .mostrar { display: block; }
+    </style>
+</head>
+<body>
+    <h1>Evaluación del Proyecto — Churn & Retention Decision Engine</h1>
+    <p>Completa las respuestas con tus palabras. Después puedes comparar con las respuestas sugeridas.</p>
+
+    <div class="pregunta">
+        <h3>1. ¿Por qué usamos <code>uv</code> en lugar de solo <code>pip</code>?</h3>
+        <textarea placeholder="Escribe tu respuesta..."></textarea>
+        <button onclick="mostrarRespuesta(this)">Ver respuesta sugerida</button>
+        <div class="respuesta">
+            <p><code>uv</code> gestiona entornos, dependencias y versiones de forma reproducible. Crea <code>pyproject.toml</code> y <code>uv.lock</code>, lo que permite reconstruir el mismo entorno en otra máquina o en Docker. En producción, eso evita que una actualización silenciosa cambie el comportamiento del modelo.</p>
+        </div>
+    </div>
+
+    <div class="pregunta">
+        <h3>2. ¿Por qué la carpeta <code>data/</code> no se sube a Git?</h3>
+        <textarea placeholder="Escribe tu respuesta..."></textarea>
+        <button onclick="mostrarRespuesta(this)">Ver respuesta sugerida</button>
+        <div class="respuesta">
+            <p>Porque los datos crudos pueden ser grandes o sensibles, y no pertenecen al código fuente. En producción se almacenan aparte y se documenta su origen, no se versionan en el repositorio.</p>
+        </div>
+    </div>
+
+    <div class="pregunta">
+        <h3>3. ¿Qué hace <code>clean_data</code> y por qué no hace split ni encoding?</h3>
+        <textarea placeholder="Escribe tu respuesta..."></textarea>
+        <button onclick="mostrarRespuesta(this)">Ver respuesta sugerida</button>
+        <div class="respuesta">
+            <p>Limpia el DataFrame: elimina <code>customerID</code>, convierte <code>TotalCharges</code> a numérico y prepara <code>Churn</code>. No hace split ni encoding porque cada función tiene una sola responsabilidad, y el encoding debe ir dentro del <code>Pipeline</code> para ajustarse solo con datos de entrenamiento.</p>
+        </div>
+    </div>
+
+    <div class="pregunta">
+        <h3>4. ¿Por qué no usamos <code>LabelEncoder</code> para variables categóricas nominales?</h3>
+        <textarea placeholder="Escribe tu respuesta..."></textarea>
+        <button onclick="mostrarRespuesta(this)">Ver respuesta sugerida</button>
+        <div class="respuesta">
+            <p>Porque <code>LabelEncoder</code> asigna números enteros y el modelo puede interpretar un orden que no existe. Para variables nominales usamos <code>OneHotEncoder</code>, que crea columnas 0/1 sin inventar orden.</p>
+        </div>
+    </div>
+
+    <div class="pregunta">
+        <h3>5. ¿Qué hace <code>ColumnTransformer</code> en el pipeline?</h3>
+        <textarea placeholder="Escribe tu respuesta..."></textarea>
+        <button onclick="mostrarRespuesta(this)">Ver respuesta sugerida</button>
+        <div class="respuesta">
+            <p>Aplica transformaciones distintas según el tipo de columna: <code>StandardScaler</code> para numéricas y <code>OneHotEncoder</code> para categóricas. Así cada grupo de variables recibe el tratamiento adecuado dentro del mismo <code>Pipeline</code>.</p>
+        </div>
+    </div>
+
+    <div class="pregunta">
+        <h3>6. ¿Por qué el encoding va dentro del <code>Pipeline</code> y no antes del split?</h3>
+        <textarea placeholder="Escribe tu respuesta..."></textarea>
+        <button onclick="mostrarRespuesta(this)">Ver respuesta sugerida</button>
+        <div class="respuesta">
+            <p>Porque el encoder debe aprender las categorías solo con <code>X_train</code>. Si lo ajustas antes del split con todo el dataset, introduces <em>data leakage</em> y las métricas quedan infladas.</p>
+        </div>
+    </div>
+
+    <div class="pregunta">
+        <h3>7. ¿Qué efecto tuvo <code>class_weight="balanced"</code> en el baseline?</h3>
+        <textarea placeholder="Escribe tu respuesta..."></textarea>
+        <button onclick="mostrarRespuesta(this)">Ver respuesta sugerida</button>
+        <div class="respuesta">
+            <p>Mejoró el recall de la clase churn, pero bajó la precision. Detecta más clientes en riesgo, a costa de marcar más falsos positivos. Es un trade-off típico en clases desbalanceadas.</p>
+        </div>
+    </div>
+
+    <div class="pregunta">
+        <h3>8. ¿Qué es el threshold tuning y por qué lo usamos?</h3>
+        <textarea placeholder="Escribe tu respuesta..."></textarea>
+        <button onclick="mostrarRespuesta(this)">Ver respuesta sugerida</button>
+        <div class="respuesta">
+            <p>Es elegir el umbral de probabilidad que convierte la salida del modelo en una decisión binaria. Lo usamos para maximizar la ganancia de negocio, no solo una métrica estadística.</p>
+        </div>
+    </div>
+
+    <div class="pregunta">
+        <h3>9. ¿Por qué <code>business_gain</code> no multiplica por probabilidades?</h3>
+        <textarea placeholder="Escribe tu respuesta..."></textarea>
+        <button onclick="mostrarRespuesta(this)">Ver respuesta sugerida</button>
+        <div class="respuesta">
+            <p>Porque la ganancia se calcula sobre conteos de TP, FP, FN y TN, que son números de clientes. La probabilidad solo se usa para decidir el threshold y obtener esos conteos.</p>
+        </div>
+    </div>
+
+    <div class="pregunta">
+        <h3>10. ¿Por qué LightGBM puede tener mejor accuracy pero peor ganancia que el baseline?</h3>
+        <textarea placeholder="Escribe tu respuesta..."></textarea>
+        <button onclick="mostrarRespuesta(this)">Ver respuesta sugerida</button>
+        <div class="respuesta">
+            <p>Porque la ganancia depende del threshold elegido y de los costos de falsos positivos y negativos. Un modelo puede clasificar mejor en general, pero producir decisiones menos rentables para la empresa.</p>
+        </div>
+    </div>
+
+    <script>
+        function mostrarRespuesta(boton) {
+            const respuesta = boton.nextElementSibling;
+            respuesta.classList.toggle("mostrar");
+        }
+    </script>
+</body>
+</html>

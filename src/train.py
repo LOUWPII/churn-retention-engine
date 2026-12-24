@@ -138,6 +138,15 @@ def run_experiment(
         "test": test_metrics,
     }
 
+def test_data_printing():
+    df = clean_data(pd.read_csv("data/telco_churn.csv"))
+    X = df.drop(columns=["Churn"])
+    y = df["Churn"]
+
+    X_train, X_val, X_test, y_train, y_val, y_test = split_data(X, y)
+    register_to_predict = X_test.iloc[1].to_dict()
+    print(register_to_predict)
+
 
 def main() -> None:
     df = clean_data(pd.read_csv("data/telco_churn.csv"))
@@ -172,6 +181,7 @@ def main() -> None:
     mejor = max(resultados, key=lambda r: r["val"]["gain_per_customer"])
     print(f"\nCandidato seleccionado por ganancia por cliente en validación: {mejor['model']}")
 
-
+    print("-------------------- TEST DATA ------------------------------" )
+    print(X_test.head(20))
 if __name__ == "__main__":
-    main()
+    test_data_printing()

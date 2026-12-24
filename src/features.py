@@ -68,3 +68,15 @@ def get_feature_lists(df: pd.DataFrame) -> Tuple[list, list]:
         numeric_features.remove("SeniorCitizen")
         
     return numeric_features, categorical_features
+
+
+
+def main() -> None:
+    df = clean_data(pd.read_csv("data/telco_churn.csv"))
+    print(df.head())
+    print("\n\n\n")
+    print("---------------------------------------------------")
+    print(df.info())
+
+if __name__ == "__main__":
+    main()

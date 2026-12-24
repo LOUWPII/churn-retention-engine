@@ -5,10 +5,12 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.168.4",
     "lightgbm>=4.7.0",
     "matplotlib>=3.11.2",
     "mlflow>=3.19.0",
     "numpy>=2.4.6",
     "pandas>=3.1.2",
     "scikit-learn>=1.9.1",
+    "uvicorn>=0.58.0",
 ]

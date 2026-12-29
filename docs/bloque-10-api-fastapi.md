@@ -99,10 +99,10 @@ La respuesta actual tiene esta estructura:
 
 ## 6. Prueba manual realizada
 
-Se inició Uvicorn y se probó `POST /predict` con un registro del test split. La API devolvió:
+Se inició Uvicorn y se probó `POST /predict` con el run calibrado `a28f6df2704f4137993c0dc6a634e4b6`. La API devolvió:
 
-- Probabilidad estimada: aproximadamente `0.5875`.
-- Clasificación: `"Churn"`, porque supera el threshold `0.21` de la corrida seleccionada.
+- Probabilidad estimada: aproximadamente `0.3417`.
+- Clasificación: `"Churn"`, porque supera el threshold `0.09` de esa corrida.
 
 Al comparar ese registro con su etiqueta real del test split, `Churn = 0`, por lo que este ejemplo fue un falso positivo. Una predicción individual no prueba por sí sola el rendimiento general; se interpreta junto con las métricas agregadas del conjunto de prueba.
 
@@ -110,18 +110,18 @@ Al comparar ese registro con su etiqueta real del test split, `Churn = 0`, por l
 
 ## 7. Alcance y limitaciones actuales
 
-- La API sirve el pipeline registrado en MLflow, que actualmente no incorpora el calibrador experimentado en `src/diagnostics.py`.
-- Por ello, `churn_probability` es la salida probabilística del modelo sin calibrar. No debe presentarse como una probabilidad calibrada de abandono.
+- La API sirve exactamente el artefacto indicado por `MODEL_RUN_ID`; la corrida calibrada mencionada arriba sí incorpora el calibrador.
+- La interpretación de `churn_probability` depende de cuál corrida esté configurada. No debe describirse como calibrada si se configura una corrida sin calibración.
 - El threshold y las decisiones de ganancia de negocio dependen de supuestos documentados en el proyecto.
 - La respuesta aún no contiene una acción de retención de negocio; definir una recomendación de llamada o descuento requeriría datos y supuestos adicionales.
-- La prueba del endpoint fue manual. Faltan pruebas automatizadas para validación, predicción y manejo de errores.
+- Además de la prueba manual, hay pruebas automatizadas para validación y respuestas del endpoint. Ver [Bloque 11 — Pruebas automatizadas](bloque-11-testing.md). Los tests del endpoint usan un modelo simulado; la prueba con el artefacto real de MLflow es separada.
 
 ---
 
 ## 8. Próximos pasos
 
 1. Finalizar el contrato de respuesta y reemplazar el marcador `retention_strategy`.
-2. Añadir pruebas automatizadas con `pytest`.
+2. Automatizar en CI las pruebas que no dependen de la base ni de los artefactos locales de MLflow.
 3. Construir una interfaz que permita enviar datos y consultar los reportes y hallazgos.
 4. Preparar Docker y desplegar la aplicación configurando `MODEL_RUN_ID` y el acceso al tracking/artifact store de MLflow.
 5. Documentar el modelo y sus limitaciones en una model card.

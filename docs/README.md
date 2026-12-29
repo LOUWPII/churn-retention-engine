@@ -155,11 +155,24 @@ Hallazgos principales:
 - `lifespan` carga el modelo y su threshold desde la misma corrida de MLflow al iniciar la API.
 - El modelo y el threshold se guardan en `app.state` y se obtienen mediante inyección de dependencias.
 - `GET /health` comprueba disponibilidad; `POST /predict` devuelve probabilidad y clasificación.
-- La predicción actual no usa el calibrador y la acción de retención sigue pendiente.
+- El tipo de modelo depende del run indicado por `MODEL_RUN_ID`; la corrida calibrada también se probó con el test de integración.
+- La acción de retención sigue pendiente y no se presenta como recomendación validada.
 
 ---
 
-## 11. Evaluación de aprendizaje
+## 11. Testing automatizado
+
+**Archivo:** [bloque-11-testing.md](bloque-11-testing.md)
+
+- Se probaron la regla del threshold, el esquema Pydantic, la limpieza y división de datos y los endpoints.
+- La API se prueba con un modelo simulado; una prueba aparte carga el artefacto real de MLflow cuando sus variables están configuradas.
+- La suite completa dio `33 passed` con el run local configurado.
+
+**Decisión clave:** mantener las pruebas comunes independientes de la base y los artefactos locales de MLflow para poder ejecutarlas en CI.
+
+---
+
+## 12. Evaluación de aprendizaje
 
 **Archivo:** [evaluacion-proyecto.html](evaluacion-proyecto.html)
 
@@ -169,8 +182,8 @@ Cuestionario interactivo con preguntas sobre los conceptos trabajados.
 
 ## Próximos pasos
 
-1. Finalizar la respuesta de `/predict` y reemplazar el marcador de estrategia.
-2. Escribir tests con pytest para esquema, decisión y endpoint.
-3. Crear una interfaz para la demo y mostrar documentación y reportes.
-4. Crear `Dockerfile` y desplegar la aplicación con la configuración de MLflow.
-5. Agregar GitHub Actions para CI y documentar el modelo con una model card.
+1. Subir el workflow de GitHub Actions y confirmar su primera ejecución remota.
+2. Resolver cómo entregar el artefacto y la configuración de MLflow al entorno de despliegue.
+3. Finalizar el contrato de respuesta de `/predict` y reemplazar el marcador de estrategia.
+4. Crear una interfaz para la demo y mostrar documentación y reportes.
+5. Documentar el modelo con una model card.

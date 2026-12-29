@@ -87,13 +87,15 @@ La respuesta actual tiene esta estructura:
 
 ```json
 {
-  "churn_probability": 0.5875,
-  "retention_strategy": "to define",
+  "churn_probability": 0.3417,
+  "threshold": 0.09,
   "prediction": "Churn"
 }
 ```
 
-`retention_strategy` todavía es un marcador pendiente, no una recomendación de negocio implementada. Por ahora no se debe interpretar como una instrucción para llamar o aplicar un descuento.
+La respuesta incluye el threshold de la corrida seleccionada. No recomienda una llamada ni un descuento: el modelo estima riesgo, no la efectividad de una intervención.
+
+Para permitir que el frontend de Next.js haga solicitudes desde el navegador durante desarrollo, se habilitó CORS para `http://localhost:3000` y `http://127.0.0.1:3000`. Estos orígenes son de desarrollo local; un origen de despliegue deberá configurarse cuando se publique la demo.
 
 ---
 
@@ -120,8 +122,8 @@ Al comparar ese registro con su etiqueta real del test split, `Churn = 0`, por l
 
 ## 8. Próximos pasos
 
-1. Finalizar el contrato de respuesta y reemplazar el marcador `retention_strategy`.
-2. Automatizar en CI las pruebas que no dependen de la base ni de los artefactos locales de MLflow.
-3. Construir una interfaz que permita enviar datos y consultar los reportes y hallazgos.
-4. Preparar Docker y desplegar la aplicación configurando `MODEL_RUN_ID` y el acceso al tracking/artifact store de MLflow.
-5. Documentar el modelo y sus limitaciones en una model card.
+1. Configurar los orígenes CORS del despliegue cuando el frontend tenga un dominio público.
+2. Preparar Docker y desplegar la aplicación configurando `MODEL_RUN_ID` y el acceso al tracking/artifact store de MLflow.
+3. Documentar el modelo y sus limitaciones en una model card.
+
+La interfaz y su recorrido de código se describen en [Bloque 12 — Frontend y recorrido interactivo](bloque-12-frontend-how-it-works.md).

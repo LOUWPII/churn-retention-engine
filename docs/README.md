@@ -141,7 +141,7 @@ Hallazgos principales:
 
 - MLflow registra cada corrida con parámetros, métricas y modelo completo.
 - Threshold elegido con probabilidades fuera de muestra (OOF) para evitar sesgo optimista.
-- Se probó `CalibratedClassifierCV` en un experimento separado; ese calibrador no está integrado en el modelo servido por la API.
+- Hay candidatos calibrados y no calibrados; la API carga exactamente el modelo de la corrida indicada por `MODEL_RUN_ID`.
 - Gráficos en `reports/`: distribución, calibración y lift por decil con rangos de probabilidad.
 - Decil 1 (mayor riesgo): tasa real de churn del 67%, con probabilidades del modelo entre ~0.71 y 0.92.
 
@@ -154,7 +154,7 @@ Hallazgos principales:
 - `CustomerData` valida las 19 variables que recibe `POST /predict`.
 - `lifespan` carga el modelo y su threshold desde la misma corrida de MLflow al iniciar la API.
 - El modelo y el threshold se guardan en `app.state` y se obtienen mediante inyección de dependencias.
-- `GET /health` comprueba disponibilidad; `POST /predict` devuelve probabilidad y clasificación.
+- `GET /health` comprueba disponibilidad; `POST /predict` devuelve probabilidad, threshold y clasificación.
 - El tipo de modelo depende del run indicado por `MODEL_RUN_ID`; la corrida calibrada también se probó con el test de integración.
 - La acción de retención sigue pendiente y no se presenta como recomendación validada.
 
@@ -166,13 +166,27 @@ Hallazgos principales:
 
 - Se probaron la regla del threshold, el esquema Pydantic, la limpieza y división de datos y los endpoints.
 - La API se prueba con un modelo simulado; una prueba aparte carga el artefacto real de MLflow cuando sus variables están configuradas.
-- La suite completa dio `33 passed` con el run local configurado.
+- La suite completa dio `34 passed` con el run local configurado.
 
 **Decisión clave:** mantener las pruebas comunes independientes de la base y los artefactos locales de MLflow para poder ejecutarlas en CI.
 
 ---
 
-## 12. Evaluación de aprendizaje
+## 12. Frontend y recorrido interactivo
+
+**Archivo:** [bloque-12-frontend-how-it-works.md](bloque-12-frontend-how-it-works.md)
+
+- Se creó `frontend/` con Next.js, TypeScript y tema claro.
+- La demo permite enviar los 19 campos de cliente a FastAPI desde el navegador.
+- Las cuatro etapas de **How it works** abren páginas con explicación de funciones, integración, código y enlaces al repositorio.
+- Las gráficas estáticas se identifican como artefactos de un run específico.
+- `npm run lint` y `npm run build` terminaron correctamente.
+
+**Decisión clave:** mantener la inferencia en FastAPI; el frontend recopila y presenta datos sin duplicar la lógica del modelo ni recomendar acciones de retención.
+
+---
+
+## 13. Evaluación de aprendizaje
 
 **Archivo:** [evaluacion-proyecto.html](evaluacion-proyecto.html)
 
@@ -182,8 +196,6 @@ Cuestionario interactivo con preguntas sobre los conceptos trabajados.
 
 ## Próximos pasos
 
-1. Subir el workflow de GitHub Actions y confirmar su primera ejecución remota.
-2. Resolver cómo entregar el artefacto y la configuración de MLflow al entorno de despliegue.
-3. Finalizar el contrato de respuesta de `/predict` y reemplazar el marcador de estrategia.
-4. Crear una interfaz para la demo y mostrar documentación y reportes.
-5. Documentar el modelo con una model card.
+1. Resolver cómo entregar el artefacto y la configuración de MLflow al entorno de despliegue.
+2. Configurar el origen CORS del frontend cuando se publique la demo.
+3. Documentar el modelo y sus limitaciones en una model card.

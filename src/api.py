@@ -7,6 +7,7 @@ from typing import Annotated
 
 # Third-party APIs
 from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 import mlflow
 import pandas as pd
 
@@ -38,6 +39,13 @@ app = FastAPI(
     description="This is a churn retention engine that predicts customer churn and transforms probabilities into usable insights for retention strategies.",
     version="0.1.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 
@@ -97,7 +105,7 @@ def predict_churn(
 
     response = {
         "churn_probability": prob,
-        "retention_strategy": "to define",
+        "threshold": threshold,
         "prediction": aux_suggested_decision(prob, threshold),
     }
     return response

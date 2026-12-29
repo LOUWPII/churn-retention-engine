@@ -60,7 +60,9 @@ def test_predict_endpoint_returns_probability_and_classification(client):
 
     assert response.status_code == 200
     assert response.json()["churn_probability"] == 0.12
+    assert response.json()["threshold"] == 0.09
     assert response.json()["prediction"] == "Churn"
+    assert "retention_strategy" not in response.json()
 
 
 def test_predict_endpoint_rejects_invalid_input(client):
@@ -70,3 +72,16 @@ def test_predict_endpoint_rejects_invalid_input(client):
     response = client.post("/predict", json=customer_data)
 
     assert response.status_code == 422
+
+
+def test_cors_allows_local_nextjs_origin(client):
+    response = client.options(
+        "/predict",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"

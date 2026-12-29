@@ -49,6 +49,7 @@ Usa `FastAPI TestClient` y un `FakeModel`:
 - `GET /health` devuelve HTTP `200` y `{"status": "ok"}`.
 - `POST /predict` responde con probabilidad y clasificación para una entrada válida.
 - Una categoría inválida recibe HTTP `422`.
+- El preflight de CORS permite el origen local `http://localhost:3000`.
 
 El modelo simulado permite probar el contrato del endpoint sin iniciar MLflow. Estas pruebas **no** verifican la carga del modelo real.
 
@@ -90,10 +91,10 @@ También se pueden definir esas variables en un `.env` local. El archivo `.env`,
 Con `MLFLOW_TRACKING_URI` apuntando a la base SQLite local y `MODEL_RUN_ID` configurado con la corrida calibrada `a28f6df2704f4137993c0dc6a634e4b6`, la ejecución completa terminó con:
 
 ```text
-33 passed
+34 passed
 ```
 
-Sin esas variables, la prueba de integración se omite; las otras 32 pruebas pueden ejecutarse de manera independiente del artefacto local.
+Sin esas variables, la prueba de integración se omite; las otras 33 pruebas pueden ejecutarse de manera independiente del artefacto local.
 
 FastAPI/Starlette emitió un aviso de deprecación relacionado con `httpx` en `TestClient`. No impidió la ejecución ni el resultado exitoso.
 

@@ -10,6 +10,7 @@ Antes de comenzar, instala lo siguiente:
 
 - **Python 3.11 o superior**: [https://python.org](https://python.org)
 - **uv** (gestor de paquetes y entornos de Python): [https://github.com/astral-sh/uv](https://github.com/astral-sh/uv)
+- **Node.js 20.9 o superior y npm**: necesarios para el frontend Next.js.
 
 Para instalar `uv` en Windows (PowerShell):
 
@@ -100,12 +101,42 @@ Los archivos se guardarán en la carpeta `reports/`.
 
 ---
 
-## 8. Estructura de carpetas
+## 8. Iniciar la demo web
+
+La demo tiene dos procesos: FastAPI sirve predicciones y Next.js presenta la interfaz. Inícialos en dos terminales.
+
+### Terminal 1 — FastAPI
+
+Desde la raíz del proyecto, configura el acceso a la corrida local de MLflow:
+
+```powershell
+$env:MLFLOW_TRACKING_URI = "sqlite:///C:/ruta/al/proyecto/churn-retention-engine/mlflow.db"
+$env:MODEL_RUN_ID = "<id-del-run>"
+uv run uvicorn src.api:app --reload
+```
+
+La API queda disponible en `http://localhost:8000`.
+
+### Terminal 2 — Next.js
+
+```powershell
+cd frontend
+npm ci
+$env:NEXT_PUBLIC_API_URL = "http://localhost:8000"
+npm run dev
+```
+
+Abre `http://localhost:3000`. El navegador llama a FastAPI mediante HTTP. Para desarrollo local, FastAPI permite los orígenes de Next.js en los puertos `localhost:3000` y `127.0.0.1:3000`.
+
+---
+
+## 9. Estructura de carpetas
 
 ```
 churn-retention-engine/
 ├── data/                 # Datos crudos (NO están en GitHub, debes descargarlos)
 ├── docs/                 # Documentación del proyecto
+├── frontend/             # Interfaz Next.js
 ├── reports/              # Gráficos generados
 ├── src/
 │   ├── explore.py        # Exploración inicial
@@ -121,7 +152,7 @@ churn-retention-engine/
 
 ---
 
-## 9. ¿Qué NO está en el repositorio?
+## 10. ¿Qué NO está en el repositorio?
 
 Los siguientes elementos **no se suben a GitHub** y deben crearse/descargarse en cada computador:
 
@@ -134,7 +165,7 @@ Los siguientes elementos **no se suben a GitHub** y deben crearse/descargarse en
 
 ---
 
-## 10. Comandos rápidos (resumen)
+## 11. Comandos rápidos (resumen)
 
 ```powershell
 # Clonar

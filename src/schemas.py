@@ -1,8 +1,11 @@
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 class CustomerData(BaseModel):
     """Esquema de datos de entrada para predicción de churn."""
+
+    #Rechaza campos adicionales a los definidos
+    model_config = ConfigDict(extra="forbid")
 
     #Feature 1
     gender: Literal["Female", "Male"] = Field(..., description="Género del cliente")

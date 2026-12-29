@@ -1,17 +1,24 @@
+import os
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import mlflow
 import numpy as np
 import pandas as pd
+from dotenv import load_dotenv
 from sklearn.calibration import calibration_curve
 
-from src.features import clean_data, get_feature_lists, split_data
-from src.train import build_baseline_pipeline, build_lightgbm_pipeline, out_of_fold_probabilities
+from src.features import clean_data, split_data
 
 REPORTS = Path("reports")
 
 
-def guardar_grafico_distribucion(y_true, proba, nombre_modelo: str) -> None:
+def guardar_grafico_distribucion(
+    y_true,
+    proba,
+    nombre_modelo: str,
+    threshold: float,
+) -> None:
     """Muestra cómo se separan los clientes que se fueron de los que se quedaron."""
     df = pd.DataFrame({"y": y_true, "p": proba})
     churn = df[df["y"] == 1]["p"]
@@ -23,6 +30,12 @@ def guardar_grafico_distribucion(y_true, proba, nombre_modelo: str) -> None:
     plt.xlabel("Probabilidad de churn predicha")
     plt.ylabel("Cantidad de clientes")
     plt.title(f"Distribución de probabilidades - {nombre_modelo}")
+    plt.axvline(
+        threshold,
+        color="black",
+        linestyle="--",
+        label=f"Threshold = {threshold:.2f}",
+    )
     plt.legend()
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
@@ -105,29 +118,38 @@ def guardar_lift_por_decil(y_true, proba, nombre_modelo: str) -> None:
 
 def main() -> None:
     REPORTS.mkdir(exist_ok=True)
+    load_dotenv()
+
+    run_id = os.environ.get("MODEL_RUN_ID")
+    if not run_id:
+        raise RuntimeError(
+            "Falta MODEL_RUN_ID. Configura esa variable en .env o en el entorno."
+        )
 
     df = clean_data(pd.read_csv("data/telco_churn.csv"))
     X = df.drop(columns=["Churn"])
     y = df["Churn"]
 
-    X_train, X_val, X_test, y_train, y_val, y_test = split_data(X, y)
-    numeric_features, categorical_features = get_feature_lists(X_train)
+    _, _, X_test, _, _, y_test = split_data(X, y)
 
-    pipeline = build_baseline_pipeline(numeric_features, categorical_features)
-    pipeline.fit(X_train, y_train)
+    run = mlflow.get_run(run_id)
+    model = mlflow.sklearn.load_model(f"runs:/{run_id}/model")
+    threshold = float(run.data.params["threshold"])
+    nombre_modelo = run.data.params.get("model_type", "modelo")
 
-    proba = pipeline.predict_proba(X_test)[:, 1]
+    # El modelo del run ya contiene el preprocesamiento y el calibrador.
+    proba = model.predict_proba(X_test)[:, 1]
 
-    nombre_modelo = "regresion_logistica"
-
-    guardar_grafico_distribucion(y_test, proba, nombre_modelo)
+    guardar_grafico_distribucion(y_test, proba, nombre_modelo, threshold)
     guardar_curva_calibracion(y_test, proba, nombre_modelo)
     guardar_lift_por_decil(y_test, proba, nombre_modelo)
 
-    print("Imágenes guardadas en reports/:")
-    print("  - distribucion_regresion_logistica.png")
-    print("  - calibracion_regresion_logistica.png")
-    print("  - lift_regresion_logistica.png")
+    print(f"Modelo cargado desde MLflow: {run_id} ({nombre_modelo})")
+    print(f"Threshold de la corrida: {threshold:.2f}")
+    print(f"Imágenes guardadas en {REPORTS}/:")
+    print(f"  - distribucion_{nombre_modelo}.png")
+    print(f"  - calibracion_{nombre_modelo}.png")
+    print(f"  - lift_{nombre_modelo}.png")
 
 
 if __name__ == "__main__":

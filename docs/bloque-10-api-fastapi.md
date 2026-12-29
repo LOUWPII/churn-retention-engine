@@ -1,0 +1,127 @@
+# Bloque 10 — API de inferencia con FastAPI
+
+**Proyecto:** Churn & Retention Decision Engine  
+**Archivos principales:** `src/api.py`, `src/schemas.py`  
+**Modelo:** pipeline de Regresión Logística registrado en MLflow
+
+---
+
+## 1. Objetivo
+
+Exponer el modelo entrenado mediante una API HTTP. La aplicación recibe los atributos de un cliente, valida la solicitud, obtiene una probabilidad estimada de churn y la compara con el threshold asociado a la corrida del modelo.
+
+La API no entrena el modelo al recibir una petición: lo carga al iniciar la aplicación y lo reutiliza para las predicciones.
+
+---
+
+## 2. Esquema de entrada con Pydantic
+
+`src/schemas.py` define `CustomerData`, el contrato de entrada para `/predict`.
+
+- Incluye las 19 variables predictoras usadas por el pipeline.
+- Usa `Literal` para limitar los valores de variables categóricas.
+- Define restricciones para variables numéricas, como `tenure >= 1` y cargos no negativos.
+- No incluye `customerID`, porque es un identificador y no fue usado como predictor.
+- No incluye `Churn`, porque es la variable objetivo que se desea estimar.
+
+FastAPI utiliza este esquema para validar el cuerpo JSON y describirlo en la documentación interactiva.
+
+---
+
+## 3. Carga del modelo al iniciar (`lifespan`)
+
+En `src/api.py`, la función `lifespan` carga el modelo y su threshold una vez durante el inicio de la aplicación:
+
+1. `load_dotenv()` carga las variables locales del archivo `.env`.
+2. `MODEL_RUN_ID` indica qué corrida de MLflow utilizar.
+3. `mlflow.sklearn.load_model()` carga el pipeline desde `runs:/<run_id>/model`.
+4. El threshold se lee de los parámetros de esa misma corrida.
+5. Modelo y threshold se guardan en `app.state`.
+
+El archivo `.env` es local y está excluido de Git mediante `.gitignore`. Su estructura es:
+
+```text
+MODEL_RUN_ID=<id_de_la_corrida_de_MLflow>
+```
+
+Para iniciar la API desde la raíz del proyecto:
+
+```powershell
+uv run uvicorn src.api:app --reload
+```
+
+Si falta la variable o MLflow no encuentra la corrida, la aplicación no podrá completar el inicio. En despliegue, `MODEL_RUN_ID` debe configurarse como variable de entorno del servicio; no se debe depender de un `.env` local.
+
+---
+
+## 4. Estado de aplicación e inyección de dependencias
+
+El modelo y el threshold se guardan en `app.state`. Las dependencias `get_model` y `get_threshold` los obtienen desde el objeto `Request`, y FastAPI los inyecta en el endpoint.
+
+Esto evita cargar el modelo en cada solicitud y mantiene junto el modelo con el threshold de su corrida.
+
+La instancia es compartida por solicitudes atendidas dentro del mismo proceso de la API. Si se ejecutan varios procesos o workers, cada proceso carga su propia instancia en memoria; no es una única instancia compartida entre todos los procesos o servidores.
+
+---
+
+## 5. Endpoints implementados
+
+### `GET /health`
+
+Comprueba que la aplicación responde:
+
+```json
+{"status": "ok"}
+```
+
+### `POST /predict`
+
+Recibe un JSON validado como `CustomerData`. La función crea un DataFrame de una fila, preservando los nombres de las características esperados por el pipeline, y llama a `predict_proba`.
+
+La probabilidad de la clase churn se obtiene de la segunda columna (`[:, 1]`). Luego se compara con el threshold:
+
+- Si `probabilidad >= threshold`, la clasificación es `"Churn"`.
+- Si `probabilidad < threshold`, la clasificación es `"No Churn"`.
+
+La respuesta actual tiene esta estructura:
+
+```json
+{
+  "churn_probability": 0.5875,
+  "retention_strategy": "to define",
+  "prediction": "Churn"
+}
+```
+
+`retention_strategy` todavía es un marcador pendiente, no una recomendación de negocio implementada. Por ahora no se debe interpretar como una instrucción para llamar o aplicar un descuento.
+
+---
+
+## 6. Prueba manual realizada
+
+Se inició Uvicorn y se probó `POST /predict` con un registro del test split. La API devolvió:
+
+- Probabilidad estimada: aproximadamente `0.5875`.
+- Clasificación: `"Churn"`, porque supera el threshold `0.21` de la corrida seleccionada.
+
+Al comparar ese registro con su etiqueta real del test split, `Churn = 0`, por lo que este ejemplo fue un falso positivo. Una predicción individual no prueba por sí sola el rendimiento general; se interpreta junto con las métricas agregadas del conjunto de prueba.
+
+---
+
+## 7. Alcance y limitaciones actuales
+
+- La API sirve el pipeline registrado en MLflow, que actualmente no incorpora el calibrador experimentado en `src/diagnostics.py`.
+- Por ello, `churn_probability` es la salida probabilística del modelo sin calibrar. No debe presentarse como una probabilidad calibrada de abandono.
+- El threshold y las decisiones de ganancia de negocio dependen de supuestos documentados en el proyecto.
+- La respuesta aún no contiene una acción de retención de negocio; definir una recomendación de llamada o descuento requeriría datos y supuestos adicionales.
+- La prueba del endpoint fue manual. Faltan pruebas automatizadas para validación, predicción y manejo de errores.
+
+---
+
+## 8. Próximos pasos
+
+1. Finalizar el contrato de respuesta y reemplazar el marcador `retention_strategy`.
+2. Añadir pruebas automatizadas con `pytest`.
+3. Construir una interfaz que permita enviar datos y consultar los reportes y hallazgos.
+4. Preparar Docker y desplegar la aplicación configurando `MODEL_RUN_ID` y el acceso al tracking/artifact store de MLflow.
+5. Documentar el modelo y sus limitaciones en una model card.

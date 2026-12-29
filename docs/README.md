@@ -141,13 +141,25 @@ Hallazgos principales:
 
 - MLflow registra cada corrida con parámetros, métricas y modelo completo.
 - Threshold elegido con probabilidades fuera de muestra (OOF) para evitar sesgo optimista.
-- Calibración de probabilidades con `CalibratedClassifierCV` mejora el Brier score en validación y prueba.
+- Se probó `CalibratedClassifierCV` en un experimento separado; ese calibrador no está integrado en el modelo servido por la API.
 - Gráficos en `reports/`: distribución, calibración y lift por decil con rangos de probabilidad.
 - Decil 1 (mayor riesgo): tasa real de churn del 67%, con probabilidades del modelo entre ~0.71 y 0.92.
 
 ---
 
-## 10. Evaluación de aprendizaje
+## 10. API de inferencia con FastAPI
+
+**Archivo:** [bloque-10-api-fastapi.md](bloque-10-api-fastapi.md)
+
+- `CustomerData` valida las 19 variables que recibe `POST /predict`.
+- `lifespan` carga el modelo y su threshold desde la misma corrida de MLflow al iniciar la API.
+- El modelo y el threshold se guardan en `app.state` y se obtienen mediante inyección de dependencias.
+- `GET /health` comprueba disponibilidad; `POST /predict` devuelve probabilidad y clasificación.
+- La predicción actual no usa el calibrador y la acción de retención sigue pendiente.
+
+---
+
+## 11. Evaluación de aprendizaje
 
 **Archivo:** [evaluacion-proyecto.html](evaluacion-proyecto.html)
 
@@ -157,8 +169,8 @@ Cuestionario interactivo con preguntas sobre los conceptos trabajados.
 
 ## Próximos pasos
 
-1. Crear `src/api.py` con FastAPI para servir el modelo desde una API.
-2. Escribir tests con pytest para limpieza, decisión y endpoint.
-3. Crear `Dockerfile` para dejar la aplicación lista para despliegue.
-4. Agregar GitHub Actions para CI automática.
-5. Documentar el modelo con una "model card" (supuestos, alcance y limitaciones).
+1. Finalizar la respuesta de `/predict` y reemplazar el marcador de estrategia.
+2. Escribir tests con pytest para esquema, decisión y endpoint.
+3. Crear una interfaz para la demo y mostrar documentación y reportes.
+4. Crear `Dockerfile` y desplegar la aplicación con la configuración de MLflow.
+5. Agregar GitHub Actions para CI y documentar el modelo con una model card.

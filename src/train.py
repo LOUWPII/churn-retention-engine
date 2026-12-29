@@ -7,6 +7,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
+    brier_score_loss,
     confusion_matrix,
     precision_score,
     recall_score,
@@ -17,6 +18,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from src.decision import BusinessCosts, business_gain, find_best_threshold_manual
 from src.features import clean_data, get_feature_lists, split_data
+from src.calibration import build_calibrated_classifier
 
 
 def build_preprocessor(numeric_features: list, categorical_features: list) -> ColumnTransformer:
@@ -58,6 +60,11 @@ def build_lightgbm_pipeline(numeric_features: list, categorical_features: list) 
     )
     return pipeline
 
+def build_calibrated_lr_pipeline(numeric_features: list, categorical_features: list)-> Pipeline:
+    
+    base_logistic = build_baseline_pipeline(numeric_features, categorical_features)
+    calibrated_logistic = build_calibrated_classifier(base_logistic)
+    return calibrated_logistic
 
 def out_of_fold_probabilities(pipeline: Pipeline, X, y, n_splits: int = 5) -> np.ndarray:
     """Devuelve una probabilidad por cliente, calculada por un modelo que no lo vio.
@@ -78,6 +85,7 @@ def compute_metrics(y_true, y_proba, threshold: float, costs: BusinessCosts) -> 
         "recall_churn": float(recall_score(y_true, y_pred)),
         "accuracy": float(accuracy_score(y_true, y_pred)),
         "pr_auc": float(average_precision_score(y_true, y_proba)),
+        "brier_score": float(brier_score_loss(y_true, y_proba)),
         "gain": float(gain),
         "gain_per_customer": float(gain / len(y_true)),
     }
@@ -127,7 +135,10 @@ def run_experiment(
                 "collections.OrderedDict",
                 "lightgbm.basic.Booster",
                 "lightgbm.sklearn.LGBMClassifier",
-            ],
+                "sklearn.calibration._CalibratedClassifier",
+                "sklearn.calibration._SigmoidCalibration",
+                "sklearn.model_selection._split.StratifiedKFold",
+            ]
         )
 
     return {
@@ -162,6 +173,7 @@ def main() -> None:
     candidates = {
         "logistic_regression": build_baseline_pipeline(numeric_features, categorical_features),
         "lightgbm": build_lightgbm_pipeline(numeric_features, categorical_features),
+        "calibrated_logistic_regression": build_calibrated_lr_pipeline(numeric_features, categorical_features)
     }
 
     resultados = []
@@ -184,4 +196,4 @@ def main() -> None:
     print("-------------------- TEST DATA ------------------------------" )
     print(X_test.head(20))
 if __name__ == "__main__":
-    test_data_printing()
+    main()
